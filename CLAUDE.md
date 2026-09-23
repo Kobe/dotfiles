@@ -36,7 +36,8 @@ Symlinks are listed explicitly in `install.sh` and `uninstall.sh` — keep both 
 ## Secrets model
 
 - `~/.gitconfig.local` and `~/.zshenv.local` are machine-local and gitignored — never add real credentials to tracked files.
-- Runtime secrets (npm/GitHub tokens) are pulled from the macOS Keychain in `.zshenv` via `security find-generic-password`, not stored in the repo.
+- The tracked `zsh/.zshenv` holds no secrets itself — it only sources `~/.zshenv.local` when that exists. npm/registry auth lives in `~/.npmrc` (owner-only) rather than the environment, because `.zshenv` is read by every shell including non-interactive ones and would hand a token to every package lifecycle script.
+- `GITHUB_TOKEN` is the exception and is set in `.zshrc`, not `.zshenv`: it comes from `gh auth token` and is only exported when gh actually returns one, since an empty value makes tools believe they are authenticated and then fail with a 401.
 
 ## Conventions
 
