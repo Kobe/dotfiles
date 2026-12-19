@@ -72,12 +72,29 @@ export PNPM_HOME="$HOME/Library/pnpm"
 # GitHub token for tenv/mise release lookups (avoids API rate limits).
 # Deliberately here and not in .zshenv: .zshenv runs before path_helper adds
 # Homebrew to PATH, so gh is not found there, and a token set that early would
-# be inherited by every non-interactive shell. Costs ~0.03s.
-if [[ -z "$GITHUB_TOKEN" ]] && command -v gh >/dev/null 2>&1; then
-  export GITHUB_TOKEN="$(gh auth token 2>/dev/null)"
+# be inherited by every non-interactive shell.
+#
+# Fetched lazily: `gh auth token` costs 25-50ms, so instead of paying that on
+# every shell start, a preexec hook fetches it the first time a command line
+# mentions one of the tools that need it, then removes itself.
+#
+# Only exported when gh really hands one over — an expired login makes
+# `gh auth token` print nothing, and an empty GITHUB_TOKEN is worse than none
+# (tools treat it as "authenticated" and then get a 401).
+_lazy_gh_token() {
+  [[ "$1" == *(mise|tenv|terraform|tofu|terragrunt)* ]] || return 0
+  add-zsh-hook -d preexec _lazy_gh_token
+  if [[ -z "$GITHUB_TOKEN" ]] && command -v gh >/dev/null 2>&1; then
+    local _gh_token="$(gh auth token 2>/dev/null)"
+    [[ -n "$_gh_token" ]] && export GITHUB_TOKEN="$_gh_token"
+  fi
+  [[ -n "$GITHUB_TOKEN" ]] && : "${TENV_GITHUB_TOKEN:=$GITHUB_TOKEN}" && export TENV_GITHUB_TOKEN
+}
+if [[ -n "$GITHUB_TOKEN" ]]; then
+  : "${TENV_GITHUB_TOKEN:=$GITHUB_TOKEN}"; export TENV_GITHUB_TOKEN
+else
+  add-zsh-hook preexec _lazy_gh_token
 fi
-: "${TENV_GITHUB_TOKEN:=$GITHUB_TOKEN}"
-export TENV_GITHUB_TOKEN
 
 # mise: polyglot version manager (Java, Gradle, Maven, Kotlin, ...)
 command -v mise >/dev/null && eval "$(mise activate zsh)"
