@@ -42,9 +42,16 @@ fi
 # --- Docker completions ---------------------------------
 fpath=(~/.docker/completions $fpath)
 autoload -Uz compinit
-# own dump path avoids recomputation; insecure-directory checks stay on
+# own dump path avoids recomputation. The insecure-directory check (compaudit,
+# ~20ms) runs only when the dump is older than 24h; otherwise -C skips it.
 ZSH_COMPDUMP="${ZDOTDIR:-$HOME}/.zcompdump-$ZSH_VERSION"
-compinit -d "$ZSH_COMPDUMP"
+_fresh_dump=( "$ZSH_COMPDUMP"(N.mh-24) )  # bare glob qualifier: regular file, modified <24h ago
+if (( $#_fresh_dump )); then
+  compinit -C -d "$ZSH_COMPDUMP"
+else
+  compinit -d "$ZSH_COMPDUMP" && touch "$ZSH_COMPDUMP"
+fi
+unset _fresh_dump
 
 # --- Bun completions ----------------------------------
 [ -s ~/.bun/_bun ] && source ~/.bun/_bun
