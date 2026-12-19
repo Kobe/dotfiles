@@ -2,7 +2,7 @@ autoload -Uz add-zsh-hook
 
 # zsh does not export HOSTNAME by itself; some build scripts read it. Derived, not
 # hard-coded, so the file stays machine-neutral.
-export HOSTNAME="${HOSTNAME:-$(hostname -s)}"
+export HOSTNAME="${HOSTNAME:-${HOST%%.*}}"  # same as `hostname -s`, no subprocess
 
 typeset -U path PATH
 path=(
